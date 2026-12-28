@@ -9,7 +9,7 @@ class StatusAutomationRulesController < ApplicationController
   before_action :find_rule, only: [:edit, :update, :destroy]
 
   def index
-    @rules = StatusAutomationRule.sorted.preload(:tracker, :old_status, :new_status).to_a
+    @rules = StatusAutomationRule.sorted.preload(:tracker, :old_status, :new_status, project: :trackers).to_a
   end
 
   def new

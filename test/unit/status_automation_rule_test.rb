@@ -32,15 +32,42 @@ class StatusAutomationRuleTest < ActiveSupport::TestCase
 
   def test_unknown_values_are_refused
     assert_raises(ActiveRecord::RecordInvalid) { create_rule(tracker_id: 999) }
+    assert_raises(ActiveRecord::RecordInvalid) { create_rule(project_id: 999) }
     assert_raises(ActiveRecord::RecordInvalid) { create_rule(trigger_event: 'nope') }
     assert_raises(ActiveRecord::RecordInvalid) { create_rule(actor: 'nope') }
   end
 
-  def test_usable_needs_both_statuses_in_the_workflow_of_a_covered_tracker
-    assert create_rule.usable?
-    assert create_rule(tracker_id: nil).usable?
-    assert_not create_rule(new_status_id: CLOSED).usable?
-    assert_not create_rule(tracker_id: 3).usable?
+  def test_role_actors_need_roles
+    StatusAutomationRule::ROLE_ACTORS.each do |actor|
+      rule = StatusAutomationRule.new(old_status_id: FEEDBACK, new_status_id: IN_PROGRESS, actor: actor, role_ids: [''])
+      assert_not rule.save
+      assert_equal ['Roles cannot be blank'], rule.errors.full_messages
+      rule.role_ids = ['', '2', '1']
+      assert rule.save
+      assert_equal [MANAGER, DEVELOPER], rule.reload.roles.map(&:id)
+    end
+  end
+
+  def test_other_actors_drop_the_roles
+    rule = create_rule(actor: 'roles', role_ids: [MANAGER])
+    rule.update!(actor: 'author')
+    assert_empty rule.reload.role_ids
+  end
+
+  def test_problem_with_the_statuses
+    assert_nil create_rule.problem
+    assert_nil create_rule(tracker_id: nil).problem
+    assert_equal :statuses, create_rule(new_status_id: CLOSED).problem
+    assert_equal :statuses, create_rule(tracker_id: 3).problem
+  end
+
+  def test_problem_with_the_project
+    project = Project.generate!(tracker_ids: [BUG])
+    assert_nil create_rule(project_id: project.id).problem
+    assert_nil create_rule(project_id: project.id, tracker_id: nil).problem
+    assert_equal :tracker, create_rule(project_id: project.id, tracker_id: FEATURE).problem
+    project.update!(tracker_ids: [3])
+    assert_equal :statuses, create_rule(project_id: project.id, tracker_id: nil).problem
   end
 
   def test_deleting_a_tracker_deletes_its_rules_only
@@ -48,6 +75,14 @@ class StatusAutomationRuleTest < ActiveSupport::TestCase
     create_rule(tracker_id: tracker.id)
     kept = [create_rule, create_rule(tracker_id: nil)]
     tracker.destroy
+    assert_equal kept, StatusAutomationRule.sorted.to_a
+  end
+
+  def test_deleting_a_project_deletes_its_rules_only
+    project = Project.generate!
+    create_rule(project_id: project.id)
+    kept = [create_rule(project_id: 1), create_rule]
+    project.destroy
     assert_equal kept, StatusAutomationRule.sorted.to_a
   end
 

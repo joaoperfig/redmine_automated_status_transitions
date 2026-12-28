@@ -9,17 +9,25 @@ one.
 
 ## Rules
 
-Each rule says: when an issue of this tracker, in this status, is updated in this
-way, by this person, move it to that status.
+Each rule says: when an issue of this project and tracker, in this status, is
+updated in this way, by this person, move it to that status.
 
 | Field | Choices |
 |---|---|
+| Project | One project, without its subprojects, or all of them |
 | Tracker | One tracker, or all of them |
 | Current status | The status the issue has before the update |
 | New status | The status the rule gives it |
 | Trigger | A note is added, a file is added, the assignee changes, or any update (a note, a file or a change to any field other than the status) |
-| Triggered by | Anyone, the issue's author, anyone except the author, the assignee, or anyone except the assignee. The assignee is the one before the update, directly or through a group |
+| Triggered by | Anyone, the issue's author, anyone except the author, the assignee, anyone except the assignee, anyone with one of the roles you pick, or anyone except those roles |
 | Active | Untick to pause a rule without deleting it |
+
+The assignee is the one before the update, directly or through a group.
+
+Roles are the ones the user has in the issue's project. Somebody with several roles
+counts as having each of them. On public projects, people who are not members have
+the role Non member, or Anonymous if they are not signed in. Being an administrator
+does not count as a role.
 
 If several rules fit the same update, only the first one in the list is applied.
 Drag them to change the order. A change made by a rule never triggers another
@@ -40,14 +48,10 @@ All are off by default.
 | Replace a status set in the same update | If the user also changes the status, the rule's status is used. Otherwise the user's choice is kept |
 | Count private notes | Private notes, and files added with them, also trigger the rule |
 | Ignore consecutive updates by the same user | Nothing happens if the user also made the previous update (or opened the issue, if nobody has updated it since) |
-| Ignore exempt roles | Nothing happens if the user has a role with the "Exempt from status automations" permission in the project |
 
 "Ignore workflow rules" and "Ignore user permissions" are
 independent. A user who can only add notes, and has no transitions in the
 workflow, needs both.
-
-Administrators are not exempt just for being administrators: only their roles in
-the project count.
 
 ### Limits
 
@@ -80,15 +84,12 @@ issues from Feedback to In Progress when somebody other than the last person to
 update them did so, and does not run on current versions of Redmine. The
 equivalent rule is:
 
-* Tracker: all, Current status: Feedback, New status: In Progress
+* Project: all, Tracker: all, Current status: Feedback, New status: In Progress
 * Trigger: a note is added (or any update, which is closer to the original)
-* Triggered by: anyone
+* Triggered by: anyone except roles..., with the roles that had the original's
+  "Don't update status" permission
 * Ticked: Ignore workflow rules, Ignore user permissions, Ignore consecutive
-  updates by the same user, Ignore exempt roles
-
-The exempt permission has the same internal name as the original's "Don't update
-status" permission, so roles that had it keep it, unless they were saved while
-neither plugin was installed.
+  updates by the same user
 
 ## Requirements
 
@@ -104,6 +105,8 @@ bundle exec rake redmine:plugins:migrate RAILS_ENV=production
 ```
 
 Then restart Redmine.
+
+To update, pull the new version and run the same migrate command, then restart.
 
 To uninstall, remove the table first, then the directory, and restart. This
 deletes the rules but leaves every issue as it is.

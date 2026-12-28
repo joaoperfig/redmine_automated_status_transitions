@@ -4,6 +4,11 @@
 
 <div class="box tabular">
   <p><%= f.check_box :active %></p>
+  <p>
+    <%= f.select :project_id, status_automation_project_options(@rule),
+                 include_blank: l(:label_project_all) %>
+    <em class="info"><%= l(:text_status_automation_project_info) %></em>
+  </p>
   <p><%= f.select :tracker_id, Tracker.sorted.map { |tracker| [tracker.name, tracker.id] },
                   include_blank: l(:label_tracker_all) %></p>
   <p><%= f.select :old_status_id, statuses, { include_blank: true, required: true } %></p>
@@ -13,6 +18,17 @@
     <em class="info"><%= l(:text_status_automation_trigger_info) %></em>
   </p>
   <p><%= f.select :actor, status_automation_actor_options %></p>
+  <p id="status-automation-roles">
+    <label><%= l(:label_role_plural) %><span class="required"> *</span></label>
+    <% Role.sorted.each do |role| %>
+      <label class="block">
+        <%= check_box_tag 'status_automation_rule[role_ids][]', role.id, @rule.role_ids.include?(role.id), id: nil %>
+        <%= role.name %>
+      </label>
+    <% end %>
+    <%= hidden_field_tag 'status_automation_rule[role_ids][]', '', id: nil %>
+    <em class="info"><%= l(:text_status_automation_roles_info) %></em>
+  </p>
 </div>
 
 <fieldset class="box">
@@ -27,3 +43,14 @@
     </p>
   <% end %>
 </fieldset>
+
+<%= javascript_tag do %>
+  $(function() {
+    var actor = $('#status_automation_rule_actor');
+    function toggleRoles() {
+      $('#status-automation-roles').toggle(<%= raw StatusAutomationRule::ROLE_ACTORS.to_json %>.includes(actor.val()));
+    }
+    actor.on('change', toggleRoles);
+    toggleRoles();
+  });
+<% end %>

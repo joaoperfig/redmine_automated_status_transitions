@@ -5,8 +5,11 @@ module StatusAutomationRulesHelper
     l("label_status_automation_trigger_#{trigger_event}")
   end
 
-  def status_automation_actor_label(actor)
-    l("label_status_automation_actor_#{actor}")
+  # What the list shows: unlike the option of the form, it names the roles.
+  def status_automation_actor_text(rule)
+    return l("label_status_automation_actor_#{rule.actor}") unless rule.role_actor?
+
+    l("text_status_automation_actor_#{rule.actor}", roles: rule.roles.map(&:name).join(', '))
   end
 
   def status_automation_trigger_options
@@ -14,6 +17,13 @@ module StatusAutomationRulesHelper
   end
 
   def status_automation_actor_options
-    StatusAutomationRule::ACTORS.map { |actor| [status_automation_actor_label(actor), actor] }
+    StatusAutomationRule::ACTORS.map { |actor| [l("label_status_automation_actor_#{actor}"), actor] }
+  end
+
+  # Keeps the rule's own project in the list if it has been closed since,
+  # so that saving the form does not turn it into a rule for every project.
+  def status_automation_project_options(rule)
+    projects = Project.active.or(Project.where(id: rule.project_id))
+    project_tree_options_for_select(projects, selected: rule.project)
   end
 end

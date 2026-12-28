@@ -56,6 +56,24 @@ class RuleRunnerTest < ActiveSupport::TestCase
     assert_applied
   end
 
+  def test_other_project_and_every_project
+    rule = create_rule(project_id: 2)
+    assert_not_applied
+    rule.update!(project_id: 1)
+    assert_applied
+  end
+
+  def test_a_project_does_not_cover_its_subprojects
+    create_rule(project_id: 1)
+    subproject = Project.find(3)
+    assert_equal 1, subproject.parent_id
+    issue = Issue.generate!(project: subproject, tracker_id: subproject.tracker_ids.first,
+                            status_id: FEEDBACK, author: @author)
+    StatusAutomationRule.update_all(tracker_id: nil, override_workflow: true, override_permissions: true)
+    assert_not_applied(issue: issue)
+    assert_applied
+  end
+
   def test_other_current_status
     create_rule(old_status_id: NEW)
     assert_not_applied
@@ -147,6 +165,39 @@ class RuleRunnerTest < ActiveSupport::TestCase
     assert_applied(user: @assignee) { |issue| issue.assigned_to = @author }
   end
 
+  def test_with_role
+    create_rule(actor: 'roles', role_ids: [MANAGER])
+    assert_not_applied(user: @assignee)
+    assert_applied(user: @author)
+  end
+
+  def test_except_roles
+    create_rule(actor: 'not_roles', role_ids: [MANAGER])
+    assert_not_applied(user: @author)
+    assert_applied(user: @assignee)
+  end
+
+  def test_one_of_several_roles_is_enough
+    Member.find_by(user_id: @assignee.id, project_id: 1).update!(role_ids: [DEVELOPER, 3])
+    rule = create_rule(actor: 'not_roles', role_ids: [MANAGER, DEVELOPER])
+    assert_not_applied(user: @assignee)
+    rule.update!(actor: 'roles')
+    assert_applied(user: @assignee)
+  end
+
+  # User 9 is not a member of project 1, which is public. User 1 is an
+  # administrator, which counts for nothing here.
+  def test_roles_of_people_who_are_not_members
+    rule = create_rule(actor: 'roles', role_ids: [MANAGER, DEVELOPER],
+                       override_workflow: true, override_permissions: true)
+    assert_not_applied(user: User.find(9))
+    assert_not_applied(user: User.find(1))
+    rule.update!(role_ids: [Role.non_member.id])
+    assert_applied(user: User.find(9))
+    Issue.where(id: @issue.id).update_all(status_id: FEEDBACK)
+    assert_applied(user: User.find(1))
+  end
+
   # Options
 
   def test_workflow_is_respected_unless_ignored
@@ -209,21 +260,6 @@ class RuleRunnerTest < ActiveSupport::TestCase
     assert_not_applied(user: @author) # nobody has updated it since it was opened
     update_issue(user: @assignee, notes: '') { |issue| issue.subject = 'Changed' }
     assert_applied(user: @author)
-  end
-
-  def test_exempt_roles
-    Role.find(MANAGER).add_permission!(:skip_automatic_status_update)
-    rule = create_rule(skip_exempt_roles: true)
-    assert_not_applied(user: @author)
-    assert_applied(user: @assignee)
-    Issue.where(id: @issue.id).update_all(status_id: FEEDBACK)
-    rule.update!(skip_exempt_roles: false)
-    assert_applied(user: @author)
-  end
-
-  def test_administrators_are_not_exempt_by_default
-    create_rule(skip_exempt_roles: true, override_workflow: true)
-    assert_applied(user: User.find(1))
   end
 
   # Several rules

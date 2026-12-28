@@ -36,15 +36,15 @@ module RedmineAutomatedStatusTransitions
     # server, a cache would keep applying old rules on the others.
     def candidates
       StatusAutomationRule.active.sorted.preload(:old_status, :new_status).
-        where(tracker_id: [nil, issue.tracker_id], old_status_id: issue.status_id_in_database)
+        where(project_id: [nil, issue.project_id], tracker_id: [nil, issue.tracker_id],
+              old_status_id: issue.status_id_in_database)
     end
 
     def applies?(rule)
       triggered?(rule) &&
-        performed_by?(rule.actor) &&
+        performed_by?(rule) &&
         (rule.override_user_status? || !status_set_by_user?) &&
         !(rule.skip_same_user? && made_previous_update?) &&
-        !(rule.skip_exempt_roles? && exempt?) &&
         transition_possible?(rule)
     end
 
@@ -85,13 +85,15 @@ module RedmineAutomatedStatusTransitions
       Array(value).map(&:to_s).reject(&:empty?).sort
     end
 
-    def performed_by?(actor)
-      case actor
+    def performed_by?(rule)
+      case rule.actor
       when 'anyone' then true
       when 'author' then author?
       when 'not_author' then !author?
       when 'assignee' then assignee?
       when 'not_assignee' then !assignee?
+      when 'roles' then listed_role?(rule)
+      when 'not_roles' then !listed_role?(rule)
       end
     end
 
@@ -113,12 +115,10 @@ module RedmineAutomatedStatusTransitions
       (issue.last_updated_by || issue.author) == user
     end
 
-    # Looks at the roles themselves and not User#allowed_to?, which is true for
-    # every administrator.
-    def exempt?
-      user.roles_for_project(issue.project).any? do |role|
-        role.has_permission?(:skip_automatic_status_update)
-      end
+    # Roles in the issue's project, inherited and group ones included. For a user
+    # who is not a member of a public project, that is Non member or Anonymous.
+    def listed_role?(rule)
+      user.roles_for_project(issue.project).any? { |role| rule.role_ids.include?(role.id) }
     end
 
     def transition_possible?(rule)
