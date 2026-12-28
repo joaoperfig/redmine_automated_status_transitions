@@ -70,6 +70,22 @@ class StatusAutomationRuleTest < ActiveSupport::TestCase
     assert_equal :statuses, create_rule(project_id: project.id, tracker_id: nil).problem
   end
 
+  def test_problem_counts_the_subprojects_that_are_included
+    project = Project.generate!(tracker_ids: [3])
+    Project.generate_with_parent!(project, tracker_ids: [BUG])
+    rule = create_rule(project_id: project.reload.id)
+    assert_equal :tracker, rule.problem
+    rule.update!(include_subprojects: true)
+    assert_nil rule.problem
+  end
+
+  def test_every_project_drops_the_subprojects_option
+    rule = create_rule(project_id: 1, include_subprojects: true)
+    assert rule.include_subprojects?
+    rule.update!(project_id: nil)
+    assert_not rule.reload.include_subprojects?
+  end
+
   def test_deleting_a_tracker_deletes_its_rules_only
     tracker = Tracker.generate!
     create_rule(tracker_id: tracker.id)

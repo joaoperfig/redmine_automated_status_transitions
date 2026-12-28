@@ -31,7 +31,10 @@ class StatusAutomationRule < ApplicationRecord
   # writes to a join table on assignment, before validating.
   serialize :role_ids, type: Array, coder: JSON
 
-  before_validation { self.role_ids = [] unless role_actor? }
+  before_validation do
+    self.role_ids = [] unless role_actor?
+    self.include_subprojects = false unless project_id
+  end
 
   validates :old_status, :new_status, presence: true
   validates :project, presence: true, if: :project_id?
@@ -42,9 +45,14 @@ class StatusAutomationRule < ApplicationRecord
 
   scope :sorted, -> { order(:position, :id) }
   scope :active, -> { where(active: true) }
+  scope :covering, lambda { |project|
+    where(project_id: [nil, project.id]).
+      or(where(project_id: project.ancestors.ids, include_subprojects: true))
+  }
 
-  safe_attributes 'project_id', 'tracker_id', 'old_status_id', 'new_status_id', 'trigger_event',
-                  'actor', 'role_ids', 'active', 'position', *OPTIONS
+  safe_attributes 'project_id', 'include_subprojects', 'tracker_id', 'old_status_id',
+                  'new_status_id', 'trigger_event', 'actor', 'role_ids', 'active', 'position',
+                  *OPTIONS
 
   def role_ids=(ids)
     super(Array(ids).map(&:to_i).reject(&:zero?).uniq)
@@ -62,11 +70,11 @@ class StatusAutomationRule < ApplicationRecord
     OPTIONS.select { |option| self[option] }
   end
 
-  # Why the rule can never apply, whoever updates the issue: :tracker when its
-  # project does not use its tracker, :statuses when no tracker it covers uses
+  # Why the rule can never apply, whoever updates the issue: :tracker when no
+  # project it covers uses its tracker, :statuses when no tracker it covers uses
   # both statuses in its workflow (see RuleRunner#valid_transition?).
   def problem
-    trackers = (project ? project.trackers : Tracker.all).to_a
+    trackers = project_trackers.to_a
     trackers.select! { |t| t.id == tracker_id } if tracker_id
     return :tracker if trackers.empty?
 
@@ -74,6 +82,13 @@ class StatusAutomationRule < ApplicationRecord
   end
 
   private
+
+  def project_trackers
+    return Tracker.all unless project
+    return project.trackers unless include_subprojects?
+
+    project.self_and_descendants.preload(:trackers).flat_map(&:trackers).uniq
+  end
 
   def validate_statuses_differ
     return if new_status_id.nil? || new_status_id != old_status_id

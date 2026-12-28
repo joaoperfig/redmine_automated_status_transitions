@@ -63,15 +63,27 @@ class RuleRunnerTest < ActiveSupport::TestCase
     assert_applied
   end
 
-  def test_a_project_does_not_cover_its_subprojects
-    create_rule(project_id: 1)
-    subproject = Project.find(3)
-    assert_equal 1, subproject.parent_id
-    issue = Issue.generate!(project: subproject, tracker_id: subproject.tracker_ids.first,
-                            status_id: FEEDBACK, author: @author)
-    StatusAutomationRule.update_all(tracker_id: nil, override_workflow: true, override_permissions: true)
-    assert_not_applied(issue: issue)
+  def test_subprojects_are_covered_only_when_included
+    child = Project.generate_with_parent!(Project.find(1), tracker_ids: [BUG])
+    grandchild = Project.generate_with_parent!(child, tracker_ids: [BUG])
+    issues = [child, grandchild].map do |project|
+      Issue.generate!(project: project, tracker_id: BUG, status_id: FEEDBACK, author: @author)
+    end
+    rule = create_rule(project_id: 1, override_workflow: true, override_permissions: true)
+    issues.each { |issue| assert_not_applied(issue: issue) }
+    rule.update!(include_subprojects: true)
+    issues.each { |issue| assert_applied(issue: issue) }
     assert_applied
+  end
+
+  def test_including_subprojects_does_not_reach_parents_or_siblings
+    child = Project.generate_with_parent!(Project.find(1), tracker_ids: [BUG])
+    sibling = Project.generate_with_parent!(Project.find(1), tracker_ids: [BUG])
+    issue = Issue.generate!(project: sibling, tracker_id: BUG, status_id: FEEDBACK, author: @author)
+    create_rule(project_id: child.id, include_subprojects: true,
+                override_workflow: true, override_permissions: true)
+    assert_not_applied
+    assert_not_applied(issue: issue)
   end
 
   def test_other_current_status

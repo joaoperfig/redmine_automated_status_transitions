@@ -5,6 +5,13 @@ module StatusAutomationRulesHelper
     l("label_status_automation_trigger_#{trigger_event}")
   end
 
+  def status_automation_project_text(rule)
+    return l(:label_project_all) unless rule.project
+    return rule.project.name unless rule.include_subprojects?
+
+    l(:label_and_its_subprojects, rule.project.name)
+  end
+
   # What the list shows: unlike the option of the form, it names the roles.
   def status_automation_actor_text(rule)
     return l("label_status_automation_actor_#{rule.actor}") unless rule.role_actor?

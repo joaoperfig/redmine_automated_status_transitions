@@ -35,9 +35,8 @@ module RedmineAutomatedStatusTransitions
     # Read on every update instead of cached: with more than one application
     # server, a cache would keep applying old rules on the others.
     def candidates
-      StatusAutomationRule.active.sorted.preload(:old_status, :new_status).
-        where(project_id: [nil, issue.project_id], tracker_id: [nil, issue.tracker_id],
-              old_status_id: issue.status_id_in_database)
+      StatusAutomationRule.covering(issue.project).active.sorted.preload(:old_status, :new_status).
+        where(tracker_id: [nil, issue.tracker_id], old_status_id: issue.status_id_in_database)
     end
 
     def applies?(rule)

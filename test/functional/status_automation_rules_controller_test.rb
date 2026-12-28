@@ -57,6 +57,12 @@ class StatusAutomationRulesControllerTest < Redmine::ControllerTest
     assert_select '.translation_missing', 0
   end
 
+  def test_index_names_the_subprojects_that_are_included
+    create_rule(project_id: 1, include_subprojects: true)
+    get :index
+    assert_select 'td.name', text: 'eCookbook and its subprojects'
+  end
+
   def test_new
     get :new
     assert_response :success
@@ -71,6 +77,7 @@ class StatusAutomationRulesControllerTest < Redmine::ControllerTest
     end
     assert_select 'select[name=?] option', 'status_automation_rule[trigger_event]', 4
     assert_select 'select[name=?] option', 'status_automation_rule[actor]', 7
+    assert_select '#status-automation-subprojects input[type=checkbox]:not([checked])', 1
     assert_select 'fieldset input[type=checkbox]', 5
     assert_select '#status-automation-roles input[type=checkbox]', Role.count
     assert_select '#status-automation-roles input[checked]', 0
@@ -100,11 +107,13 @@ class StatusAutomationRulesControllerTest < Redmine::ControllerTest
 
   def test_create_with_a_project_and_roles
     post :create, params: { status_automation_rule: {
-      project_id: '1', old_status_id: '4', new_status_id: '2', actor: 'not_roles', role_ids: ['2', '']
+      project_id: '1', include_subprojects: '1', old_status_id: '4', new_status_id: '2',
+      actor: 'not_roles', role_ids: ['2', '']
     } }
     assert_redirected_to '/status_automations'
     rule = StatusAutomationRule.sorted.last
     assert_equal [1, nil, 'not_roles', [2]], [rule.project_id, rule.tracker_id, rule.actor, rule.role_ids]
+    assert rule.include_subprojects?
   end
 
   def test_edit_shows_the_project_and_roles

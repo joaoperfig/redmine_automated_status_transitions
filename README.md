@@ -14,7 +14,8 @@ updated in this way, by this person, move it to that status.
 
 | Field | Choices |
 |---|---|
-| Project | One project, without its subprojects, or all of them |
+| Project | One project, or all of them |
+| Include subprojects | Shown when one project is picked. Tick it to cover the projects under it as well, at every level |
 | Tracker | One tracker, or all of them |
 | Current status | The status the issue has before the update |
 | New status | The status the rule gives it |

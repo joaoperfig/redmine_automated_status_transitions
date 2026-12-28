@@ -4,11 +4,9 @@
 
 <div class="box tabular">
   <p><%= f.check_box :active %></p>
-  <p>
-    <%= f.select :project_id, status_automation_project_options(@rule),
-                 include_blank: l(:label_project_all) %>
-    <em class="info"><%= l(:text_status_automation_project_info) %></em>
-  </p>
+  <p><%= f.select :project_id, status_automation_project_options(@rule),
+                  include_blank: l(:label_project_all) %></p>
+  <p id="status-automation-subprojects"><%= f.check_box :include_subprojects %></p>
   <p><%= f.select :tracker_id, Tracker.sorted.map { |tracker| [tracker.name, tracker.id] },
                   include_blank: l(:label_tracker_all) %></p>
   <p><%= f.select :old_status_id, statuses, { include_blank: true, required: true } %></p>
@@ -46,11 +44,13 @@
 
 <%= javascript_tag do %>
   $(function() {
+    var project = $('#status_automation_rule_project_id');
     var actor = $('#status_automation_rule_actor');
-    function toggleRoles() {
+    function toggleFields() {
+      $('#status-automation-subprojects').toggle(project.val() !== '');
       $('#status-automation-roles').toggle(<%= raw StatusAutomationRule::ROLE_ACTORS.to_json %>.includes(actor.val()));
     }
-    actor.on('change', toggleRoles);
-    toggleRoles();
+    project.add(actor).on('change', toggleFields);
+    toggleFields();
   });
 <% end %>

@@ -23,7 +23,7 @@
     <tbody>
     <% @rules.each do |rule| %>
       <tr id="status-automation-<%= rule.id %>">
-        <td class="name"><%= link_to(rule.project || l(:label_project_all), edit_status_automation_rule_path(rule)) %></td>
+        <td class="name"><%= link_to(status_automation_project_text(rule), edit_status_automation_rule_path(rule)) %></td>
         <td><%= rule.tracker || l(:label_tracker_all) %></td>
         <td><%= rule.old_status %></td>
         <td>

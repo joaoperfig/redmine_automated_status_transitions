@@ -7,7 +7,7 @@ Redmine::Plugin.register :redmine_automated_status_transitions do
   author 'joaoperfig'
   description 'Changes the status of an issue automatically when it is updated, ' \
               'following rules managed under Administration -> Status Automations.'
-  version '1.1.1'
+  version '1.2.0'
   url 'https://github.com/joaoperfig/redmine_automated_status_transitions'
   author_url 'https://github.com/joaoperfig'
 
