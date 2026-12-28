@@ -1,0 +1,29 @@
+<%= error_messages_for @rule %>
+
+<% statuses = IssueStatus.sorted.map { |status| [status.name, status.id] } %>
+
+<div class="box tabular">
+  <p><%= f.check_box :active %></p>
+  <p><%= f.select :tracker_id, Tracker.sorted.map { |tracker| [tracker.name, tracker.id] },
+                  include_blank: l(:label_tracker_all) %></p>
+  <p><%= f.select :old_status_id, statuses, { include_blank: true, required: true } %></p>
+  <p><%= f.select :new_status_id, statuses, { include_blank: true, required: true } %></p>
+  <p>
+    <%= f.select :trigger_event, status_automation_trigger_options %>
+    <em class="info"><%= l(:text_status_automation_trigger_info) %></em>
+  </p>
+  <p><%= f.select :actor, status_automation_actor_options %></p>
+</div>
+
+<fieldset class="box">
+  <legend><%= l(:label_status_automation_options) %></legend>
+  <% StatusAutomationRule::OPTIONS.each do |option| %>
+    <p>
+      <label class="block">
+        <%= f.check_box option, no_label: true %>
+        <%= l("field_#{option}") %>
+      </label>
+      <em class="info"><%= l("text_status_automation_#{option}_info") %></em>
+    </p>
+  <% end %>
+</fieldset>

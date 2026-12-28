@@ -1,0 +1,52 @@
+<div class="contextual">
+  <%= link_to sprite_icon('add', l(:label_status_automation_new)), new_status_automation_rule_path, class: 'icon icon-add' %>
+</div>
+
+<%= title l(:label_status_automations) %>
+
+<p><%= l(:text_status_automations_intro) %></p>
+
+<% if @rules.any? %>
+  <div class="autoscroll">
+  <table class="list status-automations">
+    <thead><tr>
+      <th><%= l(:field_tracker) %></th>
+      <th><%= l(:field_old_status) %></th>
+      <th><%= l(:field_new_status) %></th>
+      <th><%= l(:field_trigger_event) %></th>
+      <th><%= l(:field_actor) %></th>
+      <th><%= l(:label_status_automation_options) %></th>
+      <th><%= l(:field_active) %></th>
+      <th></th>
+    </tr></thead>
+    <tbody>
+    <% @rules.each do |rule| %>
+      <tr id="status-automation-<%= rule.id %>">
+        <td class="name"><%= link_to(rule.tracker || l(:label_tracker_all), edit_status_automation_rule_path(rule)) %></td>
+        <td><%= rule.old_status %></td>
+        <td>
+          <%= rule.new_status %>
+          <% unless rule.usable? %>
+            <br><span class="icon icon-warning"><%= sprite_icon('warning', l(:text_status_automation_unusable)) %></span>
+          <% end %>
+        </td>
+        <td><%= status_automation_trigger_label(rule.trigger_event) %></td>
+        <td><%= status_automation_actor_label(rule.actor) %></td>
+        <td class="description"><%= rule.enabled_options.map { |option| l("field_#{option}") }.join(', ') %></td>
+        <td><%= checked_image rule.active? %></td>
+        <td class="buttons">
+          <%= reorder_handle(rule) %>
+          <%= delete_link status_automation_rule_path(rule) %>
+        </td>
+      </tr>
+    <% end %>
+    </tbody>
+  </table>
+  </div>
+
+  <%= javascript_tag do %>
+    $(function() { $("table.status-automations tbody").positionedItems(); });
+  <% end %>
+<% else %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>
