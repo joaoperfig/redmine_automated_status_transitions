@@ -46,12 +46,18 @@ All are off by default.
 | Ignore workflow rules | The status changes even if the workflow does not let the user make this transition, or if the new status requires fields that are empty |
 | Ignore user permissions | The status changes even if the user can add notes but cannot edit the issue |
 | Replace a status set in the same update | If the user also changes the status, the rule's status is used. Otherwise the user's choice is kept |
-| Count private notes | Private notes, and files added with them, also trigger the rule |
+| Count private notes | Private notes, and files added with them, also trigger the rule. The status change is public, see below |
 | Ignore consecutive updates by the same user | Nothing happens if the user also made the previous update (or opened the issue, if nobody has updated it since) |
 
 "Ignore workflow rules" and "Ignore user permissions" are
 independent. A user who can only add notes, and has no transitions in the
 workflow, needs both.
+
+With "Count private notes", the note stays private but the status change does not.
+Redmine puts any change saved along with a private note in a public history entry of
+its own, under the name of the note's author, and notifies it like any other update.
+On a project that customers can see, they learn that somebody did something on their
+issue, though not what the note says. Leave the option off there.
 
 ### Limits
 
@@ -61,7 +67,7 @@ These hold whatever the options:
   be left in a status with no way out. The list warns about rules that can never
   apply for this reason.
 * An issue that is blocked or has open subtasks is not closed, and an issue whose
-  parent is closed is not reopened, as in Redmine itself.
+  parent or target version is closed is not reopened, as in Redmine itself.
 
 ## What counts as an update
 

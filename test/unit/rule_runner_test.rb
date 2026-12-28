@@ -255,6 +255,19 @@ class RuleRunnerTest < ActiveSupport::TestCase
     assert_applied(private_notes: true)
   end
 
+  # Redmine makes public any change saved along with a private note. The help
+  # text of the option warns about it.
+  def test_the_status_change_of_a_private_note_is_public
+    create_rule(include_private_notes: true)
+    assert_difference 'Journal.count', 2 do
+      assert_applied(private_notes: true, notes: 'Between us')
+    end
+    note, change = @issue.reload.journals.last(2).sort_by { |journal| journal.private_notes? ? 0 : 1 }
+    assert_equal [true, 'Between us', []], [note.private_notes?, note.notes, note.details.to_a]
+    assert_equal [false, nil, ['status_id']], [change.private_notes?, change.notes, change.details.map(&:prop_key)]
+    assert_equal @author, change.user
+  end
+
   def test_consecutive_updates_by_the_same_user
     create_rule(skip_same_user: true)
     assert_not_applied(user: @author) # nobody has updated it since it was opened
@@ -299,6 +312,27 @@ class RuleRunnerTest < ActiveSupport::TestCase
     allow_transition(CLOSED, IN_PROGRESS)
     Issue.where(id: @issue.id).update_all(status_id: CLOSED)
     create_rule(old_status_id: CLOSED)
+    assert_applied
+  end
+
+  def test_reopening_on_a_closed_version
+    version = Version.generate!(project_id: 1)
+    Issue.where(id: @issue.id).update_all(status_id: CLOSED, fixed_version_id: version.id)
+    version.update!(status: 'closed')
+    create_rule(old_status_id: CLOSED, override_workflow: true, override_permissions: true)
+    assert_equal CLOSED, update_issue
+    assert_applied { |issue| issue.fixed_version = nil }
+  end
+
+  def test_reopening_under_a_closed_parent
+    parent = Issue.generate!(project_id: 1, tracker_id: BUG, status_id: CLOSED)
+    Issue.where(id: @issue.id).update_all(status_id: CLOSED)
+    create_rule(old_status_id: CLOSED, override_workflow: true, override_permissions: true)
+    # The parent set in the same update, then the one the issue already has.
+    assert_equal CLOSED, update_issue { |issue| issue.parent_issue_id = parent.id }
+    assert_equal parent.id, @issue.reload.parent_id
+    assert_equal CLOSED, update_issue
+    parent.reload.update_columns(status_id: NEW)
     assert_applied
   end
 end

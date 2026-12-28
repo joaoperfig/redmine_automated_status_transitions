@@ -129,27 +129,28 @@ module RedmineAutomatedStatusTransitions
     end
 
     # What no option can override: a status the tracker does not use would leave
-    # the issue with no way out, and closing or reopening against a blocking,
-    # sub or parent issue is something core never allows.
+    # the issue with no way out, and the rest is what core never allows, such as
+    # closing a blocked issue or reopening one on a closed version.
     def valid_transition?(status)
       return false unless issue.tracker.issue_status_ids.include?(status.id)
 
       was_closed = issue.status_was&.is_closed?
-      return issue.closable? if status.is_closed? && !was_closed
-      return issue.reopenable? if was_closed && !status.is_closed?
+      return false if status.is_closed? && !was_closed && !issue.closable?
+      return false if was_closed && !status.is_closed? && !issue.reopenable?
 
-      true
+      passes_with?(status, :validate_issue)
     end
 
     def workflow_allows?(status)
-      issue.new_statuses_allowed_to(user).include?(status) && required_fields_filled?(status)
+      issue.new_statuses_allowed_to(user).include?(status) && passes_with?(status, :validate_required_fields)
     end
 
-    # Validation has already run, against the status the issue had then.
-    def required_fields_filled?(status)
+    # Runs one of core's validations again, as if the issue had the new status.
+    # They have already run, but against the status the issue had then.
+    def passes_with?(status, validation)
       current_status = issue.status
       issue.status = status
-      issue.send(:validate_required_fields)
+      issue.send(validation)
       issue.errors.empty?
     ensure
       issue.errors.clear

@@ -32,7 +32,7 @@ pt:
   text_status_automation_override_workflow_info: "Mudar o estado mesmo que o fluxo de trabalho não permita esta transição ao utilizador, ou que o novo estado exija campos que estão vazios."
   text_status_automation_override_permissions_info: "Mudar o estado mesmo que o utilizador possa adicionar notas mas não possa editar a tarefa."
   text_status_automation_override_user_status_info: "Se o utilizador também mudar o estado na atualização que aciona a automatização, usar o estado da automatização. Quando desligado, mantém-se a escolha do utilizador."
-  text_status_automation_include_private_notes_info: "As notas privadas, e os ficheiros adicionados com elas, também acionam a automatização."
+  text_status_automation_include_private_notes_info: "As notas privadas, e os ficheiros adicionados com elas, também acionam a automatização. A nota continua privada, mas a mudança de estado é pública: todos os que podem ver a tarefa veem-na com o nome do utilizador, e é notificada como qualquer outra atualização."
   text_status_automation_skip_same_user_info: "Não fazer nada se o utilizador também tiver feito a atualização anterior, por exemplo quando alguém faz uma pergunta e depois acrescenta detalhes."
   text_status_automation_problem_tracker: "Nunca se aplica: o projeto não usa este tipo"
   text_status_automation_problem_statuses: "Nunca se aplica: o fluxo de trabalho do tipo não usa os dois estados"

@@ -32,7 +32,7 @@ en:
   text_status_automation_override_workflow_info: "Change the status even if the workflow does not let the user make this transition, or if the new status requires fields that are empty."
   text_status_automation_override_permissions_info: "Change the status even if the user can add notes but cannot edit the issue."
   text_status_automation_override_user_status_info: "If the user also changes the status in the update that triggers the automation, use the automation's status. When unchecked, the user's choice is kept."
-  text_status_automation_include_private_notes_info: "Private notes, and files added with them, also trigger the automation."
+  text_status_automation_include_private_notes_info: "Private notes, and files added with them, also trigger the automation. The note stays private, but the status change is public: everyone who can see the issue sees it under the user's name, and it is notified like any other update."
   text_status_automation_skip_same_user_info: "Do nothing if the user also made the previous update, for example when someone asks a question and then adds more details."
   text_status_automation_problem_tracker: "Never applies: the project does not use this tracker"
   text_status_automation_problem_statuses: "Never applies: the tracker's workflow does not use both statuses"
